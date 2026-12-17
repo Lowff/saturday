@@ -52,7 +52,7 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   /* ================= decorations ================= */
-  const BULB_COLOURS = ["#e0373f", "#2f9b5a", "#f2b632"];
+  const BULB_COLOURS = ["#c8302b", "#d9a21b", "#c46a2c"]; // Christmas red, dark yellow, burnt orange
   const SVGNS = "http://www.w3.org/2000/svg";
 
   function lightsSVG(width, height = 54) {
@@ -81,13 +81,13 @@
       const delay = (-((b.i * 53) % 29) / 10).toFixed(2);
       g += `<g transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)}) rotate(${b.tilt.toFixed(1)})" style="--dur:${dur}s;--delay:${delay}s">` +
         `<circle class="bulb-halo" cx="0" cy="13" r="11" fill="${b.c}" opacity="0.4"/>` +
-        `<rect x="-3.2" y="0" width="6.4" height="5.5" rx="1.2" fill="#4c5a46"/>` +
+        `<rect x="-3.2" y="0" width="6.4" height="5.5" rx="1.2" fill="#5a4030"/>` +
         `<path class="bulb-glass" d="M0,4.5 C5.6,4.5 6.4,12 5,16 C4,19 1.6,21 0,21 C-1.6,21 -4,19 -5,16 C-6.4,12 -5.6,4.5 0,4.5 Z" fill="${b.c}"/>` +
         `<ellipse cx="-1.8" cy="10" rx="1.3" ry="2.8" fill="#fff" opacity="0.55"/>` +
         `</g>`;
     });
     return `<svg xmlns="${SVGNS}" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin meet">` +
-      `<path d="${d}" fill="none" stroke="#3f4d3d" stroke-width="1.6" stroke-linecap="round"/>${g}</svg>`;
+      `<path d="${d}" fill="none" stroke="#5a4030" stroke-width="1.6" stroke-linecap="round"/>${g}</svg>`;
   }
 
   function sparkleSVG() {
@@ -199,59 +199,70 @@
   /* ================= 2. timeline ================= */
   function renderTimeline() {
     $("#date-label").textContent = DATE_LABEL;
-    const ol = $("#timeline");
-    ol.innerHTML = TIMELINE.map((item, idx) => {
-      if (item.type === "done") {
-        return `<li class="tl-item static done"><div class="tl-dot">${item.emoji}</div>
-          <div class="tl-card"><div class="tl-time">${esc(item.time)}</div><div class="tl-title">${esc(item.title)}</div></div></li>`;
-      }
-      if (item.type === "fixed") {
-        return `<li class="tl-item static louvre filled"><div class="tl-dot">${item.emoji}</div>
-          <div class="tl-card"><div class="tl-time">${esc(item.time)}</div><div class="tl-title">${esc(item.title)}</div>
-          ${item.badge ? `<span class="badge">${esc(item.badge)}</span>` : ""}</div></li>`;
-      }
+    const grid = $("#timeline");
+    const tile = (cls, key, inner, tag = "a", href = "") =>
+      `<li class="tile ${cls}" data-key="${key}">` +
+      (tag === "a" ? `<a class="tile-card" href="${href}">${inner}</a>` : `<button class="tile-card" type="button">${inner}</button>`) +
+      `</li>`;
+    const head = (emoji, time, title) =>
+      `<span class="tile-emoji">${emoji}</span><span class="tl-time">${esc(time)}</span><span class="tl-title">${esc(title)}</span>`;
+
+    grid.innerHTML = TIMELINE.map((item) => {
       if (item.type === "pick") {
         const c = CATEGORIES[item.category];
         const pick = findOption(item.category, state.picks[item.category]);
         const body = pick
-          ? `<div class="tl-pick">${esc(pick.name)}<small>tap to change</small>
-             ${pick.status === "avoid" ? `<span class="tl-warn">Not today (protests nearby). Choose again?</span>` : ""}</div>`
-          : "";
-        return `<li class="tl-item ${pick ? "filled" : ""}" data-key="${item.category}"><div class="tl-dot">${c.emoji}</div>
-          <a class="tl-card" href="#/cat/${item.category}"><div class="tl-time">${esc(c.time)}</div>
-          <div class="tl-title"><span>${esc(c.title)}</span>${pick ? "" : `<span class="tl-choose">Choose →</span>`}</div>${body}</a></li>`;
+          ? `<span class="tl-pick">${esc(pick.name)}</span><small class="tl-small">tap to change</small>` +
+            (pick.status === "avoid" ? `<span class="tl-warn">Not today, choose again?</span>` : "")
+          : `<span class="tl-choose">Choose →</span>`;
+        return tile(pick ? "filled" : "", item.category, head(c.emoji, c.time, c.title) + body, "a", `#/cat/${item.category}`);
+      }
+      if (item.type === "louvre") {
+        const seen = !!state.louvreSeen;
+        const body = seen ? `<span class="badge">${esc(item.badge)}</span>` : `<span class="tl-choose">${esc(item.hint || "tap ✨")}</span>`;
+        return tile("louvre" + (seen ? " filled" : ""), "louvre", head(item.emoji, item.time, item.title) + body, "button");
+      }
+      if (item.type === "fixed" || item.type === "done") {
+        return `<li class="tile static"><div class="tile-card">${head(item.emoji, item.time, item.title)}` +
+          (item.badge ? `<span class="badge">${esc(item.badge)}</span>` : "") + `</div></li>`;
       }
       if (item.type === "pictures") {
         const wall = state.walls.find((w) => w.id === state.currentWall) || state.walls[state.walls.length - 1];
         const body = wall
-          ? `<div class="tl-pick"><span class="swatch" style="background:${colourHex(wall.colour)}"></span>Today's colour: ${esc(wall.colour)}<small>tap to open our wall</small></div>`
-          : "";
-        return `<li class="tl-item ${wall ? "filled" : ""}" data-key="pictures"><div class="tl-dot">${item.emoji}</div>
-          <a class="tl-card" href="#/pictures"><div class="tl-time">${esc(item.time)}</div>
-          <div class="tl-title"><span>${esc(item.title)}</span>${wall ? "" : `<span class="tl-choose">Choose →</span>`}</div>${body}</a></li>`;
+          ? `<span class="tl-pick"><span class="swatch" style="background:${colourHex(wall.colour)}"></span>${esc(wall.colour)}</span><small class="tl-small">open our wall</small>`
+          : `<span class="tl-choose">Choose →</span>`;
+        return tile(wall ? "filled" : "", "pictures", head(item.emoji, item.time, item.title) + body, "a", "#/pictures");
       }
       if (item.type === "surprise") {
         if (state.surpriseUnlocked) {
-          return `<li class="tl-item surprise unlocked filled" id="tl-surprise"><div class="tl-dot">🎷</div>
-            <div class="tl-card"><div class="tl-time">${esc(item.time)} · Surprise</div>
-            <div class="reveal-name">${esc(SURPRISE.name)}</div>
-            <p class="reveal-text">${esc(SURPRISE.text)}</p>
-            <p class="reveal-addr">📍 ${esc(SURPRISE.address)}</p>
+          return `<li class="tile surprise unlocked filled" id="tl-surprise"><div class="tile-card">
+            <span class="tile-emoji">🎷</span><span class="tl-time">${esc(item.time)} · Surprise</span>
+            <span class="reveal-name">${esc(SURPRISE.name)}</span>
+            <span class="reveal-text">${esc(SURPRISE.text)}</span>
+            <span class="reveal-addr">📍 ${esc(SURPRISE.address)}</span>
             <a class="map-link" href="${mapUrl(SURPRISE.map || SURPRISE.name + ", " + SURPRISE.address)}" target="_blank" rel="noopener">Map ↗</a></div></li>`;
         }
-        return `<li class="tl-item surprise" id="tl-surprise"><div class="tl-dot">🔒</div>
-          <button class="tl-card" type="button" id="surprise-btn"><div class="tl-time">${esc(item.time)}</div>
-          <div class="tl-title"><span>Surprise</span></div>
-          <div class="lock-row"><span class="padlock">🔒</span><span>locked until later… got the code?</span></div></button></li>`;
+        return `<li class="tile surprise" id="tl-surprise"><button class="tile-card" type="button" id="surprise-btn">
+          <span class="padlock">🔒</span><span class="tl-time">${esc(item.time)}</span><span class="tl-title">Surprise</span>
+          <span class="lock-text">locked until later… got the code?</span></button></li>`;
       }
       return "";
     }).join("");
 
     const sb = $("#surprise-btn");
     if (sb) sb.addEventListener("click", openSurprise);
+    const lv = grid.querySelector('.louvre .tile-card');
+    if (lv) lv.addEventListener("click", () => {
+      if (state.louvreSeen) return;
+      state.louvreSeen = true; save();
+      flashNext = "louvre";
+      renderTimeline();
+      document.body.classList.add("party");
+      setTimeout(() => document.body.classList.remove("party"), 1500);
+    });
 
     if (flashNext) {
-      const el = ol.querySelector(`[data-key="${flashNext}"]`);
+      const el = grid.querySelector(`[data-key="${flashNext}"]`);
       if (el) { el.classList.add("flash"); setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 80); }
       flashNext = null;
     }
@@ -286,7 +297,7 @@
       `<div class="modal-lock">🔒</div><h2>The surprise</h2>
        <p class="hand" style="font-size:22px;margin-bottom:14px">I'll give you the code when it's time.</p>
        <form id="code-form" autocomplete="off">
-         <input id="code-input" class="code-input" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="code" aria-label="Code">
+         <input id="code-input" class="code-input" type="text" inputmode="${/^\d+$/.test(String(SURPRISE.code)) ? "numeric" : "text"}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="code" aria-label="Code">
          <p class="code-err" id="code-err"></p>
          <button class="btn btn-primary" type="submit">Unlock</button>
        </form>`
@@ -335,7 +346,7 @@
     const W = window.innerWidth, H = window.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = ["#e0373f", "#2f9b5a", "#f2b632", "#f2a3bf", "#ffffff", "#c69a2b"];
+    const cols = ["#c8302b", "#d9a21b", "#c46a2c", "#8b5a3c", "#fff4dc", "#e2b866"];
     const parts = Array.from({ length: 160 }, () => ({
       x: W / 2 + (Math.random() - 0.5) * 60,
       y: H * 0.55,
@@ -375,13 +386,26 @@
     $("#cat-title").textContent = c.title;
     $("#cat-intro").textContent = c.intro || "";
     const chosen = state.picks[key];
-    $("#cat-list").innerHTML = c.options.map((o, i) => {
+    if (key !== lastCatKey) { currentStyle = "all"; lastCatKey = key; }
+
+    // sub-categories (e.g. lunch by food style)
+    const tabs = $("#cat-tabs");
+    const styles = (c.styles || []).filter((s) => c.options.some((o) => o.style === s));
+    if (styles.length) {
+      tabs.hidden = false;
+      tabs.innerHTML = ["all"].concat(styles).map((s) =>
+        `<button type="button" class="style-tab ${s === currentStyle ? "on" : ""}" data-style="${esc(s)}">${s === "all" ? "All" : esc(cap(s))}</button>`).join("");
+    } else {
+      tabs.hidden = true; tabs.innerHTML = "";
+    }
+
+    const card = (o, i) => {
       const avoid = o.status === "avoid";
       const isChosen = chosen === o.id;
-      return `<article class="card ${avoid ? "avoid" : ""} ${isChosen ? "chosen" : ""}" style="animation-delay:${i * 60}ms">
+      return `<article class="card ${avoid ? "avoid" : ""} ${isChosen ? "chosen" : ""}" style="animation-delay:${i * 50}ms">
         <div class="card-top"><h3>${esc(o.name)}</h3><span class="tag tag-${esc(o.mood)}">${esc(o.mood)}</span></div>
         <p class="desc">${esc(o.desc)}</p>
-        <p class="area">📍 ${esc(o.address)}</p>
+        <p class="area">📍 ${esc(o.address)}${o.price ? ` <span class="price">${esc(o.price)}</span>` : ""}</p>
         ${o.backup ? `<p class="planb">Plan B: ${esc(o.backup)}</p>` : ""}
         ${avoid ? `<p class="avoid-note">Not today (protests nearby)</p>` : ""}
         <div class="card-actions">
@@ -389,9 +413,37 @@
           <button class="btn btn-primary choose-btn" type="button" data-id="${esc(o.id)}" ${avoid ? "disabled" : ""}>
             ${avoid ? "Unavailable" : isChosen ? "Chosen ✓" : "Choose this"}</button>
         </div></article>`;
-    }).join("");
+    };
+
+    let html;
+    if (styles.length && currentStyle === "all") {
+      let i = 0;
+      html = styles.map((s) =>
+        `<h2 class="style-head">${esc(cap(s))}</h2>` +
+        c.options.filter((o) => o.style === s).map((o) => card(o, i++)).join("")).join("");
+      const rest = c.options.filter((o) => !styles.includes(o.style));
+      if (rest.length) html += rest.map((o) => card(o, i++)).join("");
+    } else if (styles.length) {
+      html = c.options.filter((o) => o.style === currentStyle).map(card).join("");
+    } else {
+      html = c.options.map(card).join("");
+    }
+    $("#cat-list").innerHTML = html;
     $("#cat-clear").hidden = !chosen;
   }
+  let currentStyle = "all";
+  let lastCatKey = null;
+  const cap = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  $("#cat-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest(".style-tab");
+    if (!b) return;
+    currentStyle = b.dataset.style;
+    const x = window.scrollY;
+    renderCategory(currentCat);
+    const on = $("#cat-tabs .on");
+    if (on) $("#cat-tabs").scrollTo({ left: on.offsetLeft - 40, behavior: "smooth" });
+    window.scrollTo(0, Math.min(x, $("#cat-tabs").offsetTop - 80));
+  });
   $("#cat-list").addEventListener("click", (e) => {
     const b = e.target.closest(".choose-btn");
     if (!b || b.disabled) return;
@@ -529,9 +581,9 @@
   const LEFT = ["L1", "L2"], RIGHT = ["R1", "R2"];
   const STRIP_A = ["A1", "A2", "A3", "A4"], STRIP_B = ["B1", "B2", "B3", "B4"];
   const PH_ICON = `<svg class="ph-icon" viewBox="0 0 48 36" xmlns="${SVGNS}" aria-hidden="true">
-      <circle cx="35" cy="10" r="4.5" fill="#f6c97a"/>
-      <path d="M0 36 L0 25 Q10 15 19 22 Q27 13 36 19 Q43 23 48 20 L48 36 Z" fill="#b9d3c0"/>
-      <path d="M0 36 L0 30 Q12 23 24 29 Q36 24 48 28 L48 36 Z" fill="#8fbaa0"/></svg>`;
+      <circle cx="35" cy="10" r="4.5" fill="#e2a93b"/>
+      <path d="M0 36 L0 25 Q10 15 19 22 Q27 13 36 19 Q43 23 48 20 L48 36 Z" fill="#dcc29e"/>
+      <path d="M0 36 L0 30 Q12 23 24 29 Q36 24 48 28 L48 36 Z" fill="#c49a6c"/></svg>`;
   const WALL_SPARKS = [[3, 9, 14], [47, 7, 11], [95, 14, 13], [31, 44, 9], [66, 52, 10], [2, 62, 11], [96, 70, 12], [52, 93, 10], [22, 97, 9], [80, 95, 12]];
 
   let objectUrls = [];
@@ -690,7 +742,7 @@
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const wallEl = $("#wall");
       const canvas = await html2canvas(wallEl, {
-        backgroundColor: "#f8f1e5",
+        backgroundColor: "#f6ecdc",
         scale: 3,
         useCORS: true,
         logging: false,
@@ -699,7 +751,7 @@
           const w = doc.getElementById("wall");
           w.style.boxShadow = "none";
           w.style.borderRadius = "0";
-          w.style.background = "#f8f1e5";
+          w.style.background = "#f6ecdc";
         },
       });
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));

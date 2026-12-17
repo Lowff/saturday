@@ -6,6 +6,7 @@
    • `map` (optional) overrides what is searched on Google Maps.
    • `backup` (optional) shows a "Plan B: …" line.
    • mood: "adventure" | "spicy" | "cosy" | "chill"
+   • Lunch only: style ("french", "japanese", …) and price ("€", "€€", "€€€").
    ========================================================================= */
 
 const WELCOME_LINES = [
@@ -118,14 +119,50 @@ const CATEGORIES = {
     title: "Lunch",
     emoji: "🍽️",
     time: "~12:30",
-    intro: "Before the Louvre.",
+    intro: "Before the Louvre. Pick a craving.",
+    /* Tabs shown on the Lunch screen, in this order. Each option has a matching `style`. */
+    styles: ["french", "japanese", "cambodian", "korean", "vietnamese"],
+    /* price: "€" cheap · "€€" mid · "€€€" treat (rough guide) */
     options: [
+      /* ---- French ---- */
+      {
+        id: "chartier",
+        name: "Bouillon Chartier",
+        desc: "1896 Belle Époque dining hall, classic French dishes at tiny prices. Expect a short queue.",
+        address: "7 rue du Faubourg Montmartre, 9th",
+        style: "french",
+        price: "€",
+        mood: "cosy",
+        status: "ok",
+      },
+      {
+        id: "epi-dor",
+        name: "À l'Épi d'Or",
+        desc: "Classic Parisian bistro by chef Jean-François Piège.",
+        address: "25 rue Jean-Jacques Rousseau, 1st",
+        style: "french",
+        price: "€€",
+        mood: "cosy",
+        status: "ok",
+      },
+      {
+        id: "procope-lunch",
+        name: "Le Procope",
+        desc: "Paris's historic café-restaurant, since 1686.",
+        address: "13 rue de l'Ancienne Comédie, 6th",
+        style: "french",
+        price: "€€",
+        mood: "cosy",
+        status: "ok",
+      },
       {
         id: "marly",
         name: "Café Marly",
         desc: "Terrace under the Louvre arcades, facing the pyramid.",
         address: "Cour Napoléon, 93 rue de Rivoli, 1st",
         map: "Café Marly, 93 rue de Rivoli, Paris",
+        style: "french",
+        price: "€€€",
         mood: "spicy",
         status: "ok",
       },
@@ -134,15 +171,21 @@ const CATEGORIES = {
         name: "Loulou",
         desc: "Restaurant of the Musée des Arts Décoratifs, terrace facing the Tuileries.",
         address: "107 rue de Rivoli, 1st",
+        style: "french",
+        price: "€€€",
         mood: "spicy",
         status: "ok",
       },
+
+      /* ---- Japanese ---- */
       {
-        id: "epi-dor",
-        name: "À l'Épi d'Or",
-        desc: "Classic Parisian bistro by chef Jean-François Piège.",
-        address: "25 rue Jean-Jacques Rousseau, 1st",
-        mood: "cosy",
+        id: "higuma",
+        name: "Higuma",
+        desc: "Busy, no-fuss ramen and gyoza counter in the Japanese quarter.",
+        address: "32 bis rue Sainte-Anne, 1st",
+        style: "japanese",
+        price: "€",
+        mood: "chill",
         status: "ok",
       },
       {
@@ -150,15 +193,85 @@ const CATEGORIES = {
         name: "Sanukiya",
         desc: "Handmade udon in the Japanese quarter by rue Sainte-Anne.",
         address: "9 rue d'Argenteuil, 1st",
+        style: "japanese",
+        price: "€",
+        mood: "adventure",
+        status: "ok",
+      },
+
+      /* ---- Cambodian ---- */
+      {
+        id: "petit-cambodge",
+        name: "Le Petit Cambodge",
+        desc: "Famous bobun bowls by the Canal Saint-Martin.",
+        address: "20 rue Alibert, 10th",
+        style: "cambodian",
+        price: "€€",
         mood: "adventure",
         status: "ok",
       },
       {
-        id: "procope-lunch",
-        name: "Le Procope",
-        desc: "Paris's historic café-restaurant, since 1686.",
-        address: "13 rue de l'Ancienne Comédie, 6th",
+        id: "le-cambodge",
+        name: "Le Cambodge",
+        desc: "Hearty, affordable Cambodian and Vietnamese classics.",
+        address: "10 avenue Richerand, 10th",
+        style: "cambodian",
+        price: "€€",
         mood: "cosy",
+        status: "ok",
+      },
+
+      /* ---- Korean ---- */
+      {
+        id: "guibine",
+        name: "Guibine",
+        desc: "Good-value Korean barbecue lunch set, bibimbap too.",
+        address: "44 rue Sainte-Anne, 2nd",
+        style: "korean",
+        price: "€",
+        mood: "spicy",
+        status: "ok",
+      },
+      {
+        id: "sam-chic",
+        name: "Sam Chic",
+        desc: "Traditional Korean spot with a starter + bibimbap lunch menu.",
+        address: "11 rue Rameau, 2nd",
+        style: "korean",
+        price: "€",
+        mood: "cosy",
+        status: "ok",
+      },
+      {
+        id: "marimari",
+        name: "MariMari",
+        desc: "Tiny street-food counter for Korean kimbap rolls.",
+        address: "23 rue d'Antin, 2nd",
+        style: "korean",
+        price: "€",
+        mood: "chill",
+        status: "ok",
+      },
+
+      /* ---- Vietnamese ---- */
+      {
+        id: "pho14-opera",
+        name: "Pho 14 Opéra",
+        desc: "Cosy little pho and rice-plate spot, a few minutes from the Louvre.",
+        address: "17 rue Molière, 1st",
+        style: "vietnamese",
+        price: "€",
+        mood: "chill",
+        status: "ok",
+      },
+      {
+        id: "song-heng",
+        name: "Song Heng",
+        desc: "Tiny Marais legend serving only pho and bo bun. Lunch only, worth the queue.",
+        address: "3 rue Volta, 3rd",
+        style: "vietnamese",
+        price: "€",
+        mood: "adventure",
         status: "ok",
       },
     ],
@@ -199,13 +312,13 @@ const CATEGORIES = {
   },
 };
 
-/* The day, top to bottom. */
+/* The day: shown as a 2-column grid (read left → right), the surprise sits alone at the bottom. */
 const TIMELINE = [
-  { type: "done", emoji: "✅", title: "Morning walk", time: "Morning" },
   { type: "pick", category: "shopping" },
   { type: "pick", category: "perfume" },
   { type: "pick", category: "lunch" },
-  { type: "fixed", emoji: "🖼️", title: "Louvre", time: "14:30", badge: "Tickets booked ✓" },
+  /* `badge` only appears once she taps the Louvre tile */
+  { type: "louvre", emoji: "🖼️", title: "Louvre", time: "14:30", hint: "tap me ✨", badge: "Tickets booked ✓" },
   { type: "pick", category: "coffee" },
   { type: "pictures", emoji: "📸", title: "Pictures", time: "All day long" },
   { type: "surprise", time: "18:30" },
@@ -227,7 +340,7 @@ const COLOURS = [
 
 /* The locked last stop. Change `code` whenever you like (not case-sensitive). */
 const SURPRISE = {
-  code: "jazz",
+  code: "6767",
   name: "Monsieur Morton at Le Maresquier",
   text: "Belle Époque brasserie by day, jazz club by night.",
   address: "12 place Saint-Augustin, 8th",
