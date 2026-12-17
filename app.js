@@ -86,7 +86,7 @@
         `<ellipse cx="-1.8" cy="10" rx="1.3" ry="2.8" fill="#fff" opacity="0.55"/>` +
         `</g>`;
     });
-    return `<svg xmlns="${SVGNS}" width="${W}" height="${height}" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin meet">` +
+    return `<svg xmlns="${SVGNS}" viewBox="0 0 ${W} ${height}" preserveAspectRatio="xMidYMin meet">` +
       `<path d="${d}" fill="none" stroke="#3f4d3d" stroke-width="1.6" stroke-linecap="round"/>${g}</svg>`;
   }
 
@@ -736,7 +736,7 @@
   window.addEventListener("resize", () => {
     clearTimeout(rz);
     rz = setTimeout(() => {
-      if (window.innerWidth === lastW) return; // ignore iOS toolbar height changes
+      if (Math.abs(window.innerWidth - lastW) < 2) return; // ignore iOS toolbar height changes
       lastW = window.innerWidth;
       renderTopLights();
       sizeWallLights();

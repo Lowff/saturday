@@ -49,7 +49,7 @@ a { color: inherit; }
   pointer-events: none;
   background: linear-gradient(to bottom, var(--cream) 0%, rgba(251, 246, 238, 0.92) 55%, rgba(251, 246, 238, 0) 100%);
 }
-.lights svg, .wall-lights svg { display: block; width: 100%; overflow: visible; }
+.lights svg, .wall-lights svg { display: block; width: 100%; height: auto; overflow: visible; }
 .bulb-halo { animation: halo var(--dur, 2.6s) ease-in-out var(--delay, 0s) infinite; }
 .bulb-glass { animation: glass var(--dur, 2.6s) ease-in-out var(--delay, 0s) infinite; }
 @keyframes halo { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.08; } }
