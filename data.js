@@ -317,8 +317,8 @@ const TIMELINE = [
   { type: "pick", category: "shopping" },
   { type: "pick", category: "perfume" },
   { type: "pick", category: "lunch" },
-  /* `badge` only appears once she taps the Louvre tile */
-  { type: "louvre", emoji: "🖼️", title: "Louvre", time: "14:30", hint: "tap me ✨", badge: "Tickets booked ✓" },
+  /* tapping the Louvre tile pops up `popup` in the middle of the screen */
+  { type: "louvre", emoji: "🖼️", title: "Louvre", time: "14:30", hint: "tap me ✨", popup: "Booked already" },
   { type: "pick", category: "coffee" },
   { type: "pictures", emoji: "📸", title: "Pictures", time: "All day long" },
   { type: "surprise", time: "18:30" },

@@ -218,9 +218,8 @@
         return tile(pick ? "filled" : "", item.category, head(c.emoji, c.time, c.title) + body, "a", `#/cat/${item.category}`);
       }
       if (item.type === "louvre") {
-        const seen = !!state.louvreSeen;
-        const body = seen ? `<span class="badge">${esc(item.badge)}</span>` : `<span class="tl-choose">${esc(item.hint || "tap ✨")}</span>`;
-        return tile("louvre" + (seen ? " filled" : ""), "louvre", head(item.emoji, item.time, item.title) + body, "button");
+        const body = item.hint ? `<span class="tl-choose">${esc(item.hint)}</span>` : "";
+        return tile("louvre", "louvre", head(item.emoji, item.time, item.title) + body, "button");
       }
       if (item.type === "fixed" || item.type === "done") {
         return `<li class="tile static"><div class="tile-card">${head(item.emoji, item.time, item.title)}` +
@@ -253,12 +252,7 @@
     if (sb) sb.addEventListener("click", openSurprise);
     const lv = grid.querySelector('.louvre .tile-card');
     if (lv) lv.addEventListener("click", () => {
-      if (state.louvreSeen) return;
-      state.louvreSeen = true; save();
-      flashNext = "louvre";
-      renderTimeline();
-      document.body.classList.add("party");
-      setTimeout(() => document.body.classList.remove("party"), 1500);
+      showBooked(TIMELINE.find((t) => t.type === "louvre"));
     });
 
     if (flashNext) {
@@ -266,6 +260,20 @@
       if (el) { el.classList.add("flash"); setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 80); }
       flashNext = null;
     }
+  }
+
+  /* Louvre tap: a little card pops up in the middle of the screen */
+  function showBooked(item) {
+    const el = openModal(
+      `<div class="booked-pop"><div class="booked-emoji">🖼️</div>
+        <h2>${esc((item && item.popup) || "Booked already")} ✓</h2>
+        <p class="hand" style="font-size:22px;margin:0">${esc((item && item.title) || "Louvre")} · ${esc((item && item.time) || "")}</p></div>`
+    );
+    el.classList.add("booked-modal");
+    el.addEventListener("click", () => closeModal());
+    if (navigator.vibrate) navigator.vibrate(20);
+    clearTimeout(showBooked.t);
+    showBooked.t = setTimeout(() => { if (currentModal && currentModal.contains(el)) closeModal(); }, 2600);
   }
 
   /* hidden reset: long-press the title for 3s */
@@ -781,7 +789,6 @@
   });
 
   /* ================= boot ================= */
-  renderTopLights();
   renderBgSparkles();
   let rz = null;
   let lastW = window.innerWidth;
@@ -790,7 +797,6 @@
     rz = setTimeout(() => {
       if (Math.abs(window.innerWidth - lastW) < 2) return; // ignore iOS toolbar height changes
       lastW = window.innerWidth;
-      renderTopLights();
       sizeWallLights();
     }, 150);
   });
