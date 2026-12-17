@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf6ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Saturday ✨</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>✨</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,600;1,500;1,600;1,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="lights" class="lights" aria-hidden="true"></div>
+  <div id="bg-sparkles" class="bg-sparkles" aria-hidden="true"></div>
+
+  <main id="app">
+    <!-- 1. Welcome -->
+    <section class="screen" id="screen-welcome">
+      <div class="welcome">
+        <div id="welcome-lines" class="welcome-lines"></div>
+        <button id="welcome-go" class="btn btn-primary welcome-go" type="button">Let's go →</button>
+      </div>
+    </section>
+
+    <!-- 2. Timeline -->
+    <section class="screen" id="screen-timeline">
+      <header class="head">
+        <p class="kicker" id="date-label"></p>
+        <h1 id="tl-title" class="title">Our day</h1>
+        <p class="hand sub">tap a stop to choose ✨</p>
+      </header>
+      <ol id="timeline" class="timeline"></ol>
+    </section>
+
+    <!-- 3. Category -->
+    <section class="screen" id="screen-category">
+      <a class="back" href="#/">← Our day</a>
+      <header class="head">
+        <p class="kicker" id="cat-time"></p>
+        <h1 class="title" id="cat-title"></h1>
+        <p class="hand sub" id="cat-intro"></p>
+      </header>
+      <div id="cat-list" class="cards"></div>
+      <button id="cat-clear" class="link-btn" type="button" hidden>Clear my choice</button>
+    </section>
+
+    <!-- 4. Pictures -->
+    <section class="screen" id="screen-pictures">
+      <a class="back" href="#/">← Our day</a>
+
+      <div id="wheel-stage" class="wheel-stage">
+        <header class="head">
+          <p class="kicker">All day long</p>
+          <h1 class="title">Pictures</h1>
+          <p class="hand sub">Spin for today's colour, then hunt for it all day.</p>
+        </header>
+        <div class="wheel-wrap">
+          <div class="wheel-pointer" aria-hidden="true"></div>
+          <svg id="wheel" class="wheel" viewBox="-100 -100 200 200" role="img" aria-label="Colour wheel"></svg>
+          <button id="wheel-hub" class="wheel-hub" type="button">SPIN</button>
+        </div>
+        <p class="hand wheel-hint" id="wheel-hint">tap the wheel</p>
+        <button id="sound-toggle" class="link-btn sound-toggle" type="button"></button>
+      </div>
+
+      <div id="wall-stage" class="wall-stage" hidden>
+        <h1 class="colour-title">Today's colour: <span id="colour-word"></span></h1>
+        <p class="hand sub center">tap a frame to add a photo</p>
+        <div id="wall" class="wall"></div>
+        <div class="wall-actions">
+          <button id="wall-download" class="btn btn-primary" type="button">Download our wall</button>
+          <button id="wall-respin" class="btn btn-ghost" type="button">Spin again</button>
+        </div>
+        <div id="prev-walls" class="prev-walls"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- photo inputs: camera and gallery -->
+  <input id="file-camera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="file-gallery" type="file" accept="image/*" hidden>
+
+  <div id="modal-root"></div>
+  <canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+  <script src="data.js"></script>
+  <script src="lib/html2canvas.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
