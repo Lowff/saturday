@@ -192,8 +192,12 @@
     setTimeout(() => btn.classList.add("in"), 500 + ps.length * step + 200);
   }
   $("#welcome-go").addEventListener("click", () => {
+    const btn = $("#welcome-go");
+    btn.disabled = true;
     state.welcomed = true; save();
-    go("#/");
+    // the bouquet plays on top, then fades to reveal "Our day"
+    if (typeof playBloom === "function") playBloom(() => go("#/"));
+    else go("#/");
   });
 
   /* ================= 2. timeline ================= */
@@ -547,7 +551,7 @@
     requestAnimationFrame(frame);
   }
   async function landed(colour) {
-    $("#wheel-hint").innerHTML = `<span style="color:${colourHex(colour)};${isLight(colour) ? "text-shadow:0 0 2px #8b7d6b" : ""}">${esc(colour)}!</span>`;
+    $("#wheel-hint").innerHTML = `<span style="color:${colourHex(colour)};${colour === "Black" ? "text-shadow:0 0 2px #f6ead8,0 0 14px rgba(255,236,210,.6)" : ""}">${esc(colour)}!</span>`;
     if (navigator.vibrate) navigator.vibrate(25);
     await sleep(900);
     const wall = { id: "w" + Date.now().toString(36), colour, created: new Date().toISOString() };
@@ -581,6 +585,7 @@
     word.textContent = wall.colour;
     word.style.color = colourHex(wall.colour);
     word.classList.toggle("light", isLight(wall.colour));
+    word.classList.toggle("darkc", wall.colour === "Black");
     buildWall(wall);
     renderPrevWalls(wall.id, $("#prev-walls"));
   }
@@ -787,6 +792,17 @@
       btn.textContent = "Download our wall";
     }
   });
+
+  /* light that follows the finger across glass cards */
+  const moveLight = (e) => {
+    const el = e.target.closest && e.target.closest(".tile-card, .card");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", (e.clientX - r.left) + "px");
+    el.style.setProperty("--my", (e.clientY - r.top) + "px");
+  };
+  document.addEventListener("pointermove", moveLight, { passive: true });
+  document.addEventListener("pointerdown", moveLight, { passive: true });
 
   /* ================= boot ================= */
   renderBgSparkles();
