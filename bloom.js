@@ -1,6 +1,6 @@
 /* =========================================================================
    BLOOM — the bouquet that opens after she taps OPEN.
-   Three parametric lilies + two buds, drawn on a <canvas> with plain JS:
+   Six parametric lilies (two colours), tied with a ribbon, drawn on a <canvas> with plain JS:
      1. stems and leaves grow from the bottom (wireframe)
      2. each flower draws itself as a wireframe, petal by petal
      3. the petals open, fill with light, get their speckles
@@ -31,29 +31,50 @@
   let seed = 19122026;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
+  /* ---------- colours ----------
+     Each palette is a set of [red, green, blue] numbers from 0 to 255.
+     Change a number here and every flower using that palette changes. */
+  const PINK = {                   // purple-pink
+    throat: [150, 30, 130], mid: [200, 110, 240], tip: [235, 195, 255],
+    band: [190, 40, 160], speck: [105, 8, 70], wire: [215, 160, 255], halo: [190, 90, 255],
+  };
+  const BLUE = {                   // blue-purple
+    throat: [50, 25, 140], mid: [60, 180, 220], tip: [180, 200, 255],
+    band: [65, 50, 200], speck: [35, 15, 110], wire: [150, 175, 255], halo: [90, 100, 255],
+  };
+  // turns [r, g, b] + an opacity into the text the canvas needs: "rgba(r, g, b, a)"
+  const rgba = (c, a) => `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${a})`;
+
   /* ---------- the bouquet ---------- */
   // c = flower centre, axis = where the flower faces (z points at the viewer), L = petal length
+  // pal = which palette it uses. Later flowers in the list are drawn on top.
   const FLOWERS = [
-    { c: [238, 318, 0], axis: [0.42, -0.30, 0.86], L: 100, delay: 1.0, spin: 0.25 },
-    { c: [126, 250, 0], axis: [-0.40, -0.42, 0.81], L: 82, delay: 1.35, spin: 0.9 },
-    { c: [150, 470, 0], axis: [-0.18, 0.06, 0.98], L: 78, delay: 1.7, spin: 0.55 },
+    { c: [226, 156, 0], axis: [0.10, -0.38, 0.92], L: 74, delay: 1.5, spin: 0.4, pal: PINK },
+    { c: [326, 208, 0], axis: [0.38, -0.34, 0.86], L: 72, delay: 2.05, spin: 0.7, pal: BLUE },
+    { c: [122, 252, 0], axis: [-0.40, -0.42, 0.81], L: 132, delay: 1.35, spin: 0.9, pal: BLUE },
+    { c: [286, 462, 0], axis: [0.34, 0.04, 0.94], L: 75, delay: 1.9, spin: 0.15, pal: BLUE },
+    { c: [132, 450, 0], axis: [-0.18, 0.06, 0.98], L: 86, delay: 1.7, spin: 0.55, pal: PINK },
+    { c: [242, 318, 0], axis: [0.42, -0.30, 0.86], L: 104, delay: 1.0, spin: 0.25, pal: PINK },
   ];
-  const BUDS = [
-    { base: [200, 198], len: 66, w: 18, tilt: -0.06, delay: 0.85 },
-    { base: [286, 236], len: 54, w: 15, tilt: 0.38, delay: 1.05 },
-  ];
+  // every stem starts at the ribbon (TIE) and bends through c to reach its flower
+  const TIE = [200, 622];
   const STEMS = [
-    { p0: [197, 716], c: [214, 520], p1: [238, 334] },
-    { p0: [200, 716], c: [176, 470], p1: [128, 266] },
-    { p0: [203, 716], c: [192, 610], p1: [152, 484] },
-    { p0: [199, 716], c: [196, 430], p1: [200, 198] },
-    { p0: [201, 716], c: [244, 430], p1: [286, 236] },
+    { p0: [199, 622], c: [214, 480], p1: [242, 334] },
+    { p0: [196, 622], c: [172, 430], p1: [124, 268] },
+    { p0: [194, 622], c: [180, 550], p1: [134, 464] },
+    { p0: [201, 622], c: [196, 400], p1: [225, 170] },
+    { p0: [204, 622], c: [262, 430], p1: [324, 222] },
+    { p0: [206, 622], c: [226, 550], p1: [284, 476] },
   ];
+  // the cut ends below the ribbon: they fan out the opposite way
+  const TAILS = [[172, 712], [186, 717], [199, 719], [213, 716], [227, 711]].map((end) => (
+    { p0: TIE, c: [200 + (end[0] - 200) * 0.35, 665], p1: end }
+  ));
   // [stem, position along stem, length, angle (0 = up, + = right), width]
   const LEAVES = [
-    [0, 0.36, 96, 1.0, 14], [0, 0.64, 70, 1.15, 11], [1, 0.46, 100, -1.05, 14],
-    [2, 0.30, 86, 1.2, 12], [3, 0.56, 80, 0.85, 11], [4, 0.42, 74, -0.85, 10],
-    [1, 0.20, 92, -1.25, 13], [3, 0.25, 94, -1.2, 13],
+    [0, 0.50, 80, 1.0, 13], [1, 0.62, 84, -1.15, 13], [4, 0.62, 78, 1.1, 12],
+    [3, 0.72, 62, -0.8, 10], [2, 0.12, 104, -1.25, 15], [5, 0.12, 104, 1.25, 15],
+    [1, 0.16, 96, -0.95, 13], [4, 0.14, 96, 0.95, 13],
   ];
 
   // speckles on each petal, and floating particles
@@ -67,17 +88,19 @@
 
   /* ---------- geometry of one petal (a "tepal") ----------
      u runs from the centre (0) to the tip (1); v runs across the petal (-1 … 1).
-     width:  w(u) = wmax · sin(π · u^0.58)        (wide in the middle, pointed tip)
+     width:  w(u) = wmax · sin(π · u^0.72)        (wide in the middle, pointed tip)
+     ruffle: a small wave that only moves the edges (v near -1 or 1)
      shape:  goes out along d, rises along the axis, then curls back at the tip   */
   function petalPoint(f, basis, i, u, v, open) {
     const { A, e1, e2, theta0 } = basis;
     const inner = i % 2 === 1;
     const L = f.L * (inner ? 0.93 : 1);
-    const wmax = inner ? 0.34 : 0.27;
+    const wmax = inner ? 0.37 : 0.28;
     const th = theta0 + i * Math.PI / 3;
     const d = add(mul(e1, Math.cos(th)), mul(e2, Math.sin(th)));
     const side = add(mul(e1, -Math.sin(th)), mul(e2, Math.cos(th)));
-    const w = wmax * Math.sin(Math.PI * Math.pow(u, 0.58)) * (0.75 + 0.25 * open) * v;
+    const ruffle = 1 + 0.07 * open * Math.sin(u * 24 + i * 2 + v) * v * v;
+    const w = wmax * Math.sin(Math.PI * Math.pow(u, 0.72)) * (0.75 + 0.25 * open) * ruffle * v;
     const out = L * (0.05 + 0.95 * u) * (0.35 + 0.65 * open);
     const up = L * ((0.55 * u - 0.62 * u * u) * open + (1 - open) * 0.85 * u);
     let p = add(f.c, mul(d, out));
@@ -105,10 +128,11 @@
 
     // stems
     STEMS.forEach((s, i) => drawStem(ctx, s, prog(t, i * 0.08, 1.5)));
+    TAILS.forEach((s) => drawStem(ctx, s, prog(t, 0, 0.8)));
     // leaves
     LEAVES.forEach((l, i) => drawLeaf(ctx, l, prog(t, 0.55 + i * 0.07, 1.0)));
-    // buds
-    BUDS.forEach((b) => drawBud(ctx, b, prog(t, b.delay, 1.0), prog(t, b.delay + 1.3, 1.2)));
+    // ribbon
+    drawRibbon(ctx, prog(t, 1.0, 1.3));
     // flowers, back ones first
     FLOWERS.forEach((f) => drawFlower(ctx, f, t));
     // floating particles
@@ -178,39 +202,42 @@
     for (let k = 2; k < N; k += 2) line(ctx, [left[k], midl[Math.min(N, k + 1)], right[k]]);
   }
 
-  function drawBud(ctx, b, g, fill) {
+  // a bow: two loops, two tails and a knot. g goes 0 → 1 and scales it up from the knot.
+  function drawRibbon(ctx, g) {
     if (g <= 0) return;
-    const dir = [Math.sin(b.tilt), -Math.cos(b.tilt)];
-    const perp = [Math.cos(b.tilt), Math.sin(b.tilt)];
-    const prof = (s) => Math.pow(s, 0.6) * Math.pow(1 - s, 0.9) * 2.6;
-    const pt = (s, c) => [
-      b.base[0] + dir[0] * b.len * s + perp[0] * b.w * prof(s) * c,
-      b.base[1] + dir[1] * b.len * s + perp[1] * b.w * prof(s) * c,
-    ];
-    const N = 18, top = g;
-    if (fill > 0) {
-      const gr = ctx.createLinearGradient(b.base[0], b.base[1], b.base[0] + dir[0] * b.len, b.base[1] + dir[1] * b.len);
-      gr.addColorStop(0, `rgba(50, 110, 100, ${0.7 * fill})`);
-      gr.addColorStop(1, `rgba(185, 140, 245, ${0.75 * fill})`);
+    ctx.save();
+    ctx.translate(TIE[0], TIE[1]);      // (0, 0) is now the knot
+    ctx.scale(g, g);
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = rgba(PINK.tip, 0.7);
+    [-1, 1].forEach((side) => {         // -1 draws the left half, 1 mirrors it to the right
+      const gr = ctx.createLinearGradient(0, 0, side * 50, 10);
+      gr.addColorStop(0, rgba(PINK.throat, 0.95));
+      gr.addColorStop(1, rgba(side < 0 ? PINK.mid : BLUE.mid, 0.9));
       ctx.fillStyle = gr;
+      // tail
       ctx.beginPath();
-      for (let k = 0; k <= N; k++) { const p = pt(k / N, 1); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
-      for (let k = N; k >= 0; k--) { const p = pt(k / N, -1); ctx.lineTo(p[0], p[1]); }
-      ctx.fill();
-    }
-    ctx.globalCompositeOperation = "lighter";
-    ctx.lineWidth = 0.75;
-    for (let m = 0; m <= 6; m++) {               // meridians
-      const c = Math.cos((m / 6) * Math.PI);
-      ctx.strokeStyle = `rgba(185, 150, 255, ${0.25 + 0.5 * Math.sin((m / 6) * Math.PI)})`;
-      const pts = [];
-      for (let k = 0; k <= N * top; k++) pts.push(pt(k / N, c));
-      if (pts.length > 1) line(ctx, pts);
-    }
-    ctx.strokeStyle = "rgba(185, 150, 255, 0.45)";
-    [0.3, 0.55, 0.78].forEach((s) => { if (s < top) line(ctx, [pt(s, -1), pt(s, 1)]); });
-    if (g > 0.95) glowDot(ctx, pt(1, 0), 2.2, "rgba(230, 210, 255, 0.95)");
-    ctx.globalCompositeOperation = "source-over";
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(side * 14, 22, side * 22, 38, side * 40, 66);
+      ctx.lineTo(side * 33, 64);
+      ctx.lineTo(side * 27, 71);
+      ctx.bezierCurveTo(side * 14, 44, side * 6, 26, 0, 0);
+      ctx.fill(); ctx.stroke();
+      // loop
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(side * 18, -26, side * 52, -26, side * 50, -2);
+      ctx.bezierCurveTo(side * 48, 18, side * 18, 14, 0, 0);
+      ctx.fill(); ctx.stroke();
+      // fold inside the loop
+      ctx.beginPath();
+      ctx.moveTo(side * 5, -1);
+      ctx.quadraticCurveTo(side * 24, -11, side * 38, -5);
+      ctx.stroke();
+    });
+    ctx.fillStyle = rgba(PINK.mid, 1);
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 7.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
 
   function drawFlower(ctx, f, t) {
@@ -219,7 +246,8 @@
     const open = prog(t, f.delay + 1.1, 1.7);           // petals open
     const fill = prog(t, f.delay + 1.45, 1.4);          // petals fill with light
     const stam = prog(t, f.delay + 2.2, 1.0);           // stamens grow
-    const wireA = 0.95 - 0.55 * fill;
+    const wireA = 0.95 - 0.73 * fill;                   // wires fade as colour arrives
+    const pal = f.pal;
     const basis = flowerBasis(f, t);
     const P = (i, u, v) => petalPoint(f, basis, i, u, v, open);
 
@@ -227,16 +255,16 @@
     if (fill > 0) {
       ctx.globalCompositeOperation = "lighter";
       const h = ctx.createRadialGradient(f.c[0], f.c[1], 0, f.c[0], f.c[1], f.L * 1.5);
-      h.addColorStop(0, `rgba(170, 100, 255, ${0.32 * fill})`);
-      h.addColorStop(1, "rgba(170, 100, 255, 0)");
+      h.addColorStop(0, rgba(pal.halo, 0.32 * fill));
+      h.addColorStop(1, rgba(pal.halo, 0));
       ctx.fillStyle = h;
       ctx.beginPath(); ctx.arc(f.c[0], f.c[1], f.L * 1.5, 0, 7); ctx.fill();
       ctx.globalCompositeOperation = "source-over";
     }
 
-    // sort petals back to front
-    const order = [0, 1, 2, 3, 4, 5].sort((a, b) => P(a, 0.55, 0)[2] - P(b, 0.55, 0)[2]);
-    const N = 16;
+    // like a real lily: the 3 narrow outer petals (even) go behind the 3 wide inner ones (odd)
+    const order = [0, 2, 4, 1, 3, 5];
+    const N = 32;                                       // points per edge: more = smoother
     order.forEach((i) => {
       // filled petal
       if (fill > 0) {
@@ -245,17 +273,30 @@
         const light = 0.6 + 0.4 * Math.abs(n[2]);
         const tip = P(i, 1, 0);
         const gr = ctx.createLinearGradient(f.c[0], f.c[1], tip[0], tip[1]);
-        gr.addColorStop(0, `rgba(150, 30, 130, ${0.95 * fill})`);
-        gr.addColorStop(0.45, `rgba(${Math.round(185 * light)}, ${Math.round(120 * light)}, 245, ${0.9 * fill})`);
-        gr.addColorStop(1, `rgba(${Math.round(220 * light)}, ${Math.round(195 * light)}, 255, ${0.92 * fill})`);
+        gr.addColorStop(0, rgba(pal.throat, fill));
+        gr.addColorStop(0.45, rgba(mul(pal.mid, light), fill));
+        gr.addColorStop(1, rgba(mul(pal.tip, light), fill));
         ctx.fillStyle = gr;
         ctx.beginPath();
         for (let k = 0; k <= N; k++) { const p = P(i, k / N, -1); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
         for (let k = N; k >= 0; k--) { const p = P(i, k / N, 1); ctx.lineTo(p[0], p[1]); }
         ctx.closePath();
         ctx.fill();
+        // pale rim, so overlapping petals stay easy to tell apart
+        ctx.strokeStyle = rgba(pal.tip, 0.75 * fill);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        // darker band down the middle, fading out before the tip
+        const bg = ctx.createLinearGradient(f.c[0], f.c[1], tip[0], tip[1]);
+        bg.addColorStop(0, rgba(pal.band, 0.75 * fill));
+        bg.addColorStop(0.9, rgba(pal.band, 0));
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        for (let k = 0; k <= N; k++) { const p = P(i, k / N, -0.4); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+        for (let k = N; k >= 0; k--) { const p = P(i, k / N, 0.4); ctx.lineTo(p[0], p[1]); }
+        ctx.fill();
         // speckles
-        ctx.fillStyle = `rgba(105, 8, 70, ${0.85 * fill})`;
+        ctx.fillStyle = rgba(pal.speck, 0.85 * fill);
         f.speck[i].forEach(([u, v, r]) => {
           const p = P(i, u, v);
           ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill();
@@ -264,7 +305,7 @@
       // wireframe
       ctx.globalCompositeOperation = "lighter";
       ctx.lineWidth = 0.7;
-      ctx.strokeStyle = `rgba(190, 155, 255, ${wireA})`;
+      ctx.strokeStyle = rgba(pal.wire, wireA);
       const umax = grow;
       [-1, -0.66, -0.33, 0, 0.33, 0.66, 1].forEach((v) => {
         const pts = [];
@@ -272,7 +313,7 @@
         if (pts.length > 1) line(ctx, pts);
         if (v === -1 || v === 1 || v === 0) {
           const end = P(i, umax, v);
-          glowDot(ctx, end, 1.5, `rgba(235, 220, 255, ${0.35 + 0.6 * wireA})`);
+          glowDot(ctx, end, 1.5, rgba(pal.tip, 0.9 * (1 - 0.8 * fill)));
         }
       });
       [0.25, 0.5, 0.75, 0.95].forEach((u) => {
@@ -290,7 +331,7 @@
       for (let k = 0; k < 6; k++) {
         const th = theta0 + Math.PI / 6 + k * Math.PI / 3;
         const d = add(mul(e1, Math.cos(th)), mul(e2, Math.sin(th)));
-        const dir = norm(add(mul(A, 0.78), mul(d, 0.42)));
+        const dir = norm(add(mul(A, 0.72), mul(d, 0.62)));
         const end = add(f.c, mul(dir, f.L * 0.62 * stam));
         const midp = add(add(f.c, mul(dir, f.L * 0.31 * stam)), mul(d, f.L * 0.05));
         ctx.strokeStyle = "rgba(215, 235, 230, 0.75)";
@@ -301,7 +342,9 @@
           ctx.translate(end[0], end[1]);
           ctx.rotate(Math.atan2(end[1] - f.c[1], end[0] - f.c[0]) + Math.PI / 2);
           ctx.fillStyle = `rgba(214, 120, 45, ${(stam - 0.6) * 2.5})`;
-          ctx.beginPath(); ctx.ellipse(0, 0, 6.5, 2.4, 0, 0, 7); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(0, 0, 7, 2.8, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = `rgba(255, 190, 110, ${(stam - 0.6) * 2})`;      // highlight
+          ctx.beginPath(); ctx.ellipse(0, -0.9, 4.8, 0.8, 0, 0, 7); ctx.fill();
           ctx.restore();
         }
       }

@@ -13,7 +13,7 @@ const WELCOME_LINES = [
   "Saturday.",
   "You & me.",
   "Somewhere you'll brag about.",
-  "Wear something cute.",
+  "Wear something elegant.",
 ];
 
 const DATE_LABEL = "Saturday 19 December";
